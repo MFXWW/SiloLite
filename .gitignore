@@ -1,0 +1,10 @@
+node_modules/
+data/
+release/
+release-win7/
+pack.log
+pack-win7.log
+tmp-profile/
+tmp-shot.log
+tmp-shot-error.log
+tmp-*.png

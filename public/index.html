@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>SiloLite</title>
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235b8cff'/%3E%3Cstop offset='1' stop-color='%23a05cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 12l6.5 13.2 14.5 2.1-10.5 10.2 2.5 14.4L32 45.1 19 51.9l2.5-14.4L11 27.3l14.5-2.1z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/vendor/katex/katex.min.css">
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">◆</div>
+      <div class="brand-text">
+        <b>SiloLite</b>
+        <span>DeepSeek · 本地对话</span>
+      </div>
+    </div>
+
+    <button id="btnNew" class="new-chat" type="button" aria-label="新建对话">
+      <span>＋ 新对话</span><kbd>Ctrl N</kbd>
+    </button>
+
+    <div class="side-search">
+      <input id="chatSearch" type="search" placeholder="搜索对话…" autocomplete="off" aria-label="搜索对话">
+    </div>
+
+    <nav id="chatList" class="chat-list"></nav>
+
+    <div class="sidebar-foot">
+      <button id="btnSettings" class="ghost" type="button" title="设置">设置</button>
+      <button id="btnTheme" class="ghost icon" type="button" title="切换明暗主题" aria-label="切换明暗主题">◐</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button id="btnSidebar" class="icon-btn" type="button" title="收起侧栏" aria-label="收起侧栏">☰</button>
+      <div class="title-wrap">
+        <div id="chatTitle" class="chat-title">新对话</div>
+        <div class="chat-sub" id="chatSub">DeepSeek</div>
+      </div>
+      <div class="grow"></div>
+      <span id="modelLabel" class="model-label" title="模型由本地配置文件决定，请在终端修改">deepseek-flash</span>
+      <button id="btnExport" class="icon-btn" type="button" title="导出 Markdown" aria-label="导出 Markdown">⤓</button>
+    </header>
+
+    <section id="messages" class="messages" aria-live="polite"></section>
+
+    <button id="scrollBottom" class="scroll-bottom" type="button" hidden title="回到底部">↓</button>
+
+    <div class="composer-wrap">
+      <div class="composer" id="composer">
+        <div id="attachments" class="attachments" hidden></div>
+        <textarea id="input" rows="1" placeholder="输入消息，Enter 发送" spellcheck="false"></textarea>
+        <div class="composer-bar">
+          <button id="btnWeb" class="chip" type="button" title="联网搜索">联网</button>
+          <label class="chip file" id="imgLabel" title="添加图片（也可直接粘贴或拖入）">图片<input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label>
+          <label class="chip file" id="attachLabel" title="添加文本附件">附件<input id="fileInput" type="file" multiple hidden></label>
+          <div class="grow"></div>
+          <span id="hint" class="hint"></span>
+          <button id="btnStop" class="stop" type="button" hidden>停止</button>
+          <button id="btnSend" class="send" type="button">发送</button>
+        </div>
+      </div>
+      <div class="foot-note">SiloLite v1.0</div>
+    </div>
+  </main>
+</div>
+
+<div id="imgViewer" class="img-viewer" hidden><img alt=""></div>
+
+<dialog id="settingsDialog" class="dialog">
+  <form id="settingsForm" method="dialog">
+    <div class="dialog-head">
+      <h2>设置（只读）</h2>
+      <button type="button" class="icon-btn" id="btnCloseSettings" title="关闭">✕</button>
+    </div>
+
+    <div class="dialog-body">
+      <p class="tip lock-tip">
+        模型相关设置已锁定在本地配置文件中，浏览器内无法修改。请在终端运行
+        <code>node tools/silolite-config.js</code>（或双击「configure-silolite.bat」）修改，改完重启应用生效。
+      </p>
+
+      <section class="sec">
+        <h3>模型与接口</h3>
+        <dl class="kv">
+          <dt>API Key</dt><dd id="cfgKeyView">—</dd>
+          <dt>API 地址</dt><dd id="cfgBaseView">—</dd>
+          <dt>模型</dt><dd id="cfgModelView">—</dd>
+          <dt>图片理解模型</dt><dd id="cfgVisionModelView">—</dd>
+          <dt>图片理解地址</dt><dd id="cfgVisionBaseView">—</dd>
+          <dt>温度</dt><dd id="cfgTempView">—</dd>
+          <dt>最大输出 tokens</dt><dd id="cfgMaxView">—</dd>
+          <dt>系统提示词</dt><dd id="cfgSystemView" class="pre">—</dd>
+          <dt>配置文件</dt><dd id="cfgPathView" class="path">—</dd>
+        </dl>
+      </section>
+
+      <section class="sec">
+        <h3>搜索</h3>
+        <dl class="kv">
+          <dt>结果数</dt><dd id="cfgResultsView">—</dd>
+          <dt>抓取正文页数</dt><dd id="cfgPagesView">—</dd>
+        </dl>
+        <div class="field">
+          <button id="btnTestSearch" type="button" class="ghost">测试搜索</button>
+          <div id="searchTestOut" class="test-out" hidden></div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h3>数据</h3>
+        <div class="row wrap">
+          <button id="btnExportAll" type="button" class="ghost">导出全部</button>
+          <label class="ghost btn-like" for="importFile">导入<input id="importFile" type="file" accept="application/json,.json" hidden></label>
+          <button id="btnClearAll" type="button" class="ghost danger">清空对话</button>
+        </div>
+        <p class="tip">对话保存在本机，可导出备份。</p>
+      </section>
+    </div>
+
+    <div class="dialog-actions">
+      <span class="tip">设置修改需在终端完成</span>
+      <div class="grow"></div>
+      <button id="btnCancel" type="button" class="primary">关闭</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toasts" class="toasts"></div>
+
+<script src="/vendor/marked.js"></script>
+<script src="/vendor/purify.js"></script>
+<script src="/vendor/hljs.js"></script>
+<script src="/vendor/katex/katex.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

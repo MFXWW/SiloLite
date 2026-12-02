@@ -1,0 +1,51 @@
+{
+  "name": "silolite",
+  "productName": "SiloLite",
+  "version": "1.0.0",
+  "description": "SiloLite — 轻量 AI 聊天桌面端（DeepSeek 驱动，本地服务 + 内置浏览器内核）",
+  "author": "SiloLite",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:browser": "electron browser-main.js",
+    "serve": "node server/index.js",
+    "config": "node tools/silolite-config.js",
+    "pack": "electron-builder --dir",
+    "dist:fast": "node tools/build-fast.js",
+    "dist:win7:fast": "node tools/build-fast.js win7"
+  },
+  "devDependencies": {
+    "dompurify": "^3.2.7",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "highlight.js": "^11.11.1",
+    "katex": "^0.19.1",
+    "marked": "^15.0.12"
+  },
+  "build": {
+    "appId": "com.silolite.app",
+    "productName": "SiloLite",
+    "asar": true,
+    "compression": "normal",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "browser-main.js",
+      "server/**/*",
+      "public/**/*",
+      "build/icon.ico",
+      "node_modules/undici/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico"
+    }
+  },
+  "dependencies": {
+    "undici": "^5.29.0"
+  }
+}
