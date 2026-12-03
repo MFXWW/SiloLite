@@ -29,6 +29,10 @@
     "productName": "SiloLite",
     "asar": true,
     "compression": "normal",
+    "electronLanguages": [
+      "zh-CN",
+      "en-US"
+    ],
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -38,7 +42,9 @@
       "src/**/*",
       "build/icon.ico",
       "node_modules/undici/**/*",
-      "package.json"
+      "package.json",
+      "!src/public/vendor/katex/fonts/*.woff",
+      "!src/public/vendor/katex/fonts/*.ttf"
     ],
     "win": {
       "icon": "build/icon.ico"

@@ -155,7 +155,8 @@ function addConfigTool(dest) {
 function zipFolder(cwd, name, zipPath) {
   const sevenZip = find7za();
   if (sevenZip) {
-    execFileSync(sevenZip, ['a', '-tzip', '-mx=5', '-y', zipPath, name], { cwd, stdio: 'inherit' });
+    // -mx=9 会把压缩时间拉长数倍，-mx=7 + 多线程在体积/耗时之间折中
+    execFileSync(sevenZip, ['a', '-tzip', '-mx=7', '-mmt=on', '-y', zipPath, name], { cwd, stdio: 'inherit' });
     return;
   }
   // 兜底：用 PowerShell 自带 Compress-Archive
