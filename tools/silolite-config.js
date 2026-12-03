@@ -52,8 +52,8 @@ if (ARGS.dataDir) {
   }
 }
 
-const { CONFIG_PATH, DATA_DIR, DEFAULTS, readFileConfig, normalize, maskKey } = require('../server/config');
-const { encryptKey, decryptKey } = require('../server/secret');
+const { CONFIG_PATH, DATA_DIR, DEFAULTS, readFileConfig, normalize, maskKey } = require('../src/server/config');
+const { encryptKey, decryptKey } = require('../src/server/secret');
 
 /* ---------------- 字段定义 ---------------- */
 

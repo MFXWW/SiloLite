@@ -71,7 +71,7 @@ if "%BUILD7%"=="1" (
   echo ============================================
   echo   打包 Win7 版（Electron 22）
   echo ============================================
-  node "tools\build-fast.js" win7
+  node "tools\build-edition.js" win7
   if errorlevel 1 (
     echo [失败] Win7 版打包失败。
     set "FAIL=1"

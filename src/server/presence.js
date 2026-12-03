@@ -7,7 +7,7 @@
  *   - GET /api/presence  SSE 长连接：页面一打开就挂上，关闭/崩溃时 socket 立即断开；
  *   - POST /api/ping    心跳兜底：后台标签页定时器被节流、或 SSE 被中间件掐掉时仍能保活。
  *
- * 只有「一个页面都联系不上」并且持续超过阈值，main.js 的看门狗才会关闭服务并退出。
+ * 只有「一个页面都联系不上」并且持续超过阈值，浏览器模式入口（editions/win7/entry.js）的看门狗才会关闭服务并退出。
  */
 
 const KEEPALIVE_MS = 15000;

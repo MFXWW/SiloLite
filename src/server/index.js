@@ -29,7 +29,7 @@ const {
 } = require('./api');
 const { imagePath } = require('./store');
 
-const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const PUBLIC_DIR = path.join(__dirname, '..', 'public'); // src/public
 const DEFAULT_PORT = 18770;
 
 const MIME = {

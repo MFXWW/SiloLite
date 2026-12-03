@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { encryptKey, decryptKey } = require('./secret');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.resolve(__dirname, '..', '..');
 const DATA_DIR = path.resolve(process.env.SILOLITE_DATA || path.join(ROOT, 'data'));
 const CONFIG_PATH = path.join(DATA_DIR, 'config.json');
 

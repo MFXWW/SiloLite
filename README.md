@@ -36,9 +36,10 @@
 - **Win7 版不再开 Electron 窗口**：双击 exe 后只在后台启动本地服务，并自动用系统默认浏览器打开 `http://127.0.0.1:18770/`；关闭所有 SiloLite 页面约 1 分钟后服务自动退出（`data\app.log` 有启动/退出记录）。再双击 exe 会唤起浏览器而不是重复起服务；需要 Chrome / Edge / Firefox（IE 不支持）
 - 配置、窗口状态存在 exe 同级的 `data\`（目录不可写时落到 `%APPDATA%\SiloLite\data`）；发行包已附带默认 `data\config.json`
 - 设置只读：改模型 / 温度 / Key 请在发行目录双击自带的 `configure-silolite.bat`（脚本借用包内 Electron 的 Node 运行，无需另装 Node），改完重启应用生效
-- 重新打包：`npm run dist:fast`（Win10+ 免解压版）/ `npm run dist:win7:fast`（Win7 免解压版）
-- 两个版本入口分开：Win10/11 版用 `main.js`（Electron 窗口），Win7 版打包时把 `main` 指向 `browser-main.js`（只含浏览器模式，不建窗口）
-- 开发时体验 Win7 的浏览器模式：`npm run start:browser`（`SILOLITE_BROWSER_OPEN=0` 则不弹浏览器，便于自测；`SILOLITE_BROWSER_IDLE_MS` / `SILOLITE_BROWSER_START_GRACE_MS` 可调失联超时与启动宽限期，默认 60s / 180s）
+- 重新打包：`npm run dist:win10`（Win10/11）/ `npm run dist:win7`（Win7）/ `npm run dist:all`（两个都打），也可以双击 `build-both-editions.bat` 选菜单
+- **两个版本相同的功能**（`src/server` + `src/public` + `src/main/shared.js`）统一放 `src/`；**部署差异**（入口、Electron 版本、输出目录、README 文案）只写在 `editions/win10/edition.js` 与 `editions/win7/edition.js`，打包工具 `tools/build-edition.js` 不含任何版本判断
+- 两个版本入口：`editions/win10/entry.js`（Electron 内置窗口）、`editions/win7/entry.js`（浏览器模式，不建窗口）
+- 开发时体验 Win7 的浏览器模式：`npm run start:win7`（`SILOLITE_BROWSER_OPEN=0` 则不弹浏览器，便于自测；`SILOLITE_BROWSER_IDLE_MS` / `SILOLITE_BROWSER_START_GRACE_MS` 可调失联超时与启动宽限期，默认 60s / 180s）
 
 ---
 
@@ -65,22 +66,32 @@ SiloLite/
 ├─ start-silolite.vbs       双击启动（隐藏控制台，直接跑 electron.exe）
 ├─ install-dependencies.bat 首次安装依赖
 ├─ configure-silolite.bat   终端修改模型/温度/Key 等设置
-├─ main.js                  Electron 主进程：起本地服务 → 建窗口 → 加载页面
-├─ server/
-│  ├─ index.js              本地 HTTP 服务：静态资源 + /api/* 路由（默认 127.0.0.1:18770）
-│  ├─ api.js                DeepSeek 代理：流式转发、检索编排、标题、模型列表
-│  ├─ search.js             联网搜索：Bing RSS → DuckDuckGo → 正文抽取
-│  ├─ config.js             配置读取（只读，修改用 tools/silolite-config.js）
-│  └─ secret.js             Key 加密：safeStorage（DPAPI）/ AES-256-GCM
-├─ public/
-│  ├─ index.html            界面骨架
-│  ├─ styles.css            主题与布局
-│  ├─ app.js                渲染进程逻辑（原生 DOM）
-│  └─ vendor/               marked / DOMPurify / highlight.js / KaTeX（本地文件，无外网依赖）
+├─ build-both-editions.bat  打包入口（菜单选择打哪个版本）
+├─ editions/                ★ 两个版本的部署差异（只放这里）
+│  ├─ win10/
+│  │  ├─ edition.js         版本清单：入口 / Electron 版本 / 输出目录 / README 文案
+│  │  └─ entry.js           启动：起服务 → 建窗口
+│  └─ win7/
+│     ├─ edition.js
+│     └─ entry.js           启动：起服务 → 系统浏览器 → 失联退出
+├─ src/                     ★ 两个版本共用的代码
+│  ├─ main/shared.js        主进程共用：数据目录 / 单实例 / 日志 / 打开浏览器
+│  ├─ server/
+│  │  ├─ index.js           本地 HTTP 服务：静态资源 + /api/* 路由（默认 127.0.0.1:18770）
+│  │  ├─ api.js             DeepSeek 代理：流式转发、检索编排、标题、模型列表
+│  │  ├─ search.js          联网搜索：Bing RSS → DuckDuckGo → 正文抽取
+│  │  ├─ config.js          配置读取（只读，修改用 tools/silolite-config.js）
+│  │  └─ secret.js          Key 加密：safeStorage（DPAPI）/ AES-256-GCM
+│  └─ public/
+│     ├─ index.html         界面骨架
+│     ├─ styles.css         主题与布局
+│     ├─ app.js             渲染进程逻辑（原生 DOM）
+│     └─ vendor/            marked / DOMPurify / highlight.js / KaTeX（本地文件，无外网依赖）
 ├─ tools/                   开发辅助：设置终端工具、假 API、截图、图标生成、打包脚本
+│  ├─ build-edition.js      通用打包器（读 editions/<id>/edition.js）
 │  └─ silolite-config.js    设置管理 CLI（唯一修改入口，Key 加密存储）
 ├─ build/icon.ico           应用图标
-└─ data/                    运行时生成：config.json（Key 密文）、.keyring、window.json、chats.json、images/
+└─ data/                    运行时生成：config.json（Key 密文）、.keyring、window.json、chats.json、images/、app.log
 ```
 
 ---
@@ -90,13 +101,13 @@ SiloLite/
 ### 启动链路
 
 ```
-双击 vbs → electron.exe main.js
+双击 vbs → electron.exe（package.json main = editions/win10/entry.js）
    → 起本地 http 服务（优先 18770，被占用自动换随机端口）
    → BrowserWindow 加载 http://127.0.0.1:PORT/
    → ready-to-show 后显示窗口（预填深色底，避免白闪）
 ```
 
-Win7 免解压版打包时把 `package.json` 的 `main` 指向 `browser-main.js`，链路变成：
+Win7 免解压版打包时把 `package.json`（`extraMetadata.main`）指向 `editions/win7/entry.js`，链路变成：
 
 ```
 双击 SiloLite.exe → 起本地 http 服务（不创建窗口）
@@ -206,4 +217,4 @@ DeepSeek 官方 API 的默认模型 id 已切到 `deepseek-flash`（快且便宜
 浏览器里改不了（设置窗口只读）。双击 `configure-silolite.bat` 或运行 `npm run config`，按菜单修改；也可以直接用子命令，例如 `node tools/silolite-config.js set model deepseek-reasoner`。改完重启应用生效。
 
 **Q：想换端口？**
-改 `main.js` 里 `startServer({ port: 18770 })`；端口被占用时会自动改用随机端口，不影响使用。
+改 `editions/win10/entry.js` 与 `editions/win7/entry.js` 里的 `startServer({ port: 18770 })`（默认端口常量在 `src/server/index.js` 的 `DEFAULT_PORT`）；端口被占用时会自动改用随机端口，不影响使用。

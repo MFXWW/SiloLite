@@ -14,7 +14,7 @@ const { app, BrowserWindow } = require('electron');
 const ROOT = path.join(__dirname, '..');
 process.env.SILOLITE_DATA = process.env.SILOLITE_DATA || path.join(ROOT, 'data');
 
-const { startServer } = require('../server/index.js');
+const { startServer } = require('../src/server/index.js');
 
 const demo = process.argv.includes('--demo');
 const out = process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(ROOT, 'shot.png');

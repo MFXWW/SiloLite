@@ -5,15 +5,16 @@
   "description": "SiloLite — 轻量 AI 聊天桌面端（DeepSeek 驱动，本地服务 + 内置浏览器内核）",
   "author": "SiloLite",
   "private": true,
-  "main": "main.js",
+  "main": "editions/win10/entry.js",
   "scripts": {
     "start": "electron .",
-    "start:browser": "electron browser-main.js",
-    "serve": "node server/index.js",
+    "start:win7": "electron editions/win7/entry.js",
+    "serve": "node src/server/index.js",
     "config": "node tools/silolite-config.js",
     "pack": "electron-builder --dir",
-    "dist:fast": "node tools/build-fast.js",
-    "dist:win7:fast": "node tools/build-fast.js win7"
+    "dist:win10": "node tools/build-edition.js win10",
+    "dist:win7": "node tools/build-edition.js win7",
+    "dist:all": "node tools/build-edition.js all"
   },
   "devDependencies": {
     "dompurify": "^3.2.7",
@@ -33,10 +34,8 @@
       "buildResources": "build"
     },
     "files": [
-      "main.js",
-      "browser-main.js",
-      "server/**/*",
-      "public/**/*",
+      "editions/**/*",
+      "src/**/*",
       "build/icon.ico",
       "node_modules/undici/**/*",
       "package.json"
