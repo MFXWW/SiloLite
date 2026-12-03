@@ -238,7 +238,37 @@
     return restoreMath(html, math);
   }
 
-  function enhanceCode(root) {
+  // 首屏会一次性构建很多消息：代码高亮放空闲帧分批做，思考文本等展开再渲染，
+  // 避免几十个代码块/长思考同步处理把首批画面拖后。
+  const hlQueue = [];
+  let hlScheduled = false;
+
+  function highlightNow(code) {
+    try {
+      hljs.highlightElement(code);
+      code.dataset.hl = '1';
+    } catch {}
+  }
+
+  function scheduleHighlight() {
+    if (hlScheduled) return;
+    hlScheduled = true;
+    const run = () => {
+      hlScheduled = false;
+      const started = performance.now();
+      while (hlQueue.length) {
+        const code = hlQueue.shift();
+        if (!code || !code.isConnected || code.dataset.hl) continue;
+        highlightNow(code);
+        if (performance.now() - started > 8) break; // 每帧最多 8ms，保证滚动/输入流畅
+      }
+      if (hlQueue.length) scheduleHighlight();
+    };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 600 });
+    else setTimeout(run, 0);
+  }
+
+  function enhanceCode(root, deferHighlight = false) {
     $$('pre', root).forEach((pre) => {
       if (pre.closest('.code-card')) return;
       const code = pre.querySelector('code');
@@ -247,10 +277,12 @@
         const cls = Array.from(code.classList).find((c) => c.startsWith('language-'));
         if (cls) lang = cls.slice(9);
         if (window.hljs && !code.dataset.hl) {
-          try {
-            hljs.highlightElement(code);
-            code.dataset.hl = '1';
-          } catch {}
+          if (deferHighlight) {
+            hlQueue.push(code);
+            scheduleHighlight();
+          } else {
+            highlightNow(code);
+          }
         }
       }
       const card = document.createElement('div');
@@ -432,7 +464,7 @@
     else asst.steps.push({ ...patch });
   }
 
-  function buildMessageEl(m) {
+  function buildMessageEl(m, opts = {}) {
     const el = document.createElement('div');
     el.dataset.id = m.id;
 
@@ -499,13 +531,24 @@
 
     const content = el.querySelector('.content');
     content.innerHTML = mdHtml(m.content || '');
-    if (m.status !== 'streaming') enhanceCode(content);
+    if (m.status !== 'streaming') enhanceCode(content, !!opts.deferHeavy);
 
     if (hasSteps) {
       const box = el.querySelector('.think');
       box.hidden = false;
-      box.querySelector('.think-body').innerHTML = stepsHtml(steps);
       box.querySelector('.think-meta').textContent = thinkMetaText(steps, m.phase);
+      const body = box.querySelector('.think-body');
+      if (m.status === 'streaming') {
+        body.innerHTML = stepsHtml(steps);
+      } else {
+        // 折叠状态不渲染思考正文（往往很长），首次展开时再填
+        body.dataset.lazy = '1';
+        box.addEventListener('toggle', () => {
+          if (!box.open || !body.dataset.lazy) return;
+          body.dataset.lazy = '';
+          body.innerHTML = stepsHtml(steps);
+        });
+      }
     }
     if (m.sources?.length) {
       const sbox = el.querySelector('.sources');
@@ -536,17 +579,55 @@
     return wrap;
   }
 
+  // 首屏只渲染最新 N 条，更早的历史等滚到顶部附近再按块补（一次补齐会阻塞首屏）
+  const FIRST_RENDER = 10;
+  const HISTORY_CHUNK = 10;
+  let renderedFrom = 0;
+  let renderedChatId = null;
+
   function renderMessages() {
     const box = $('#messages');
     const chat = activeChat();
     box.innerHTML = '';
+    renderedChatId = chat?.id || null;
     if (!chat || !chat.messages.length) {
+      renderedFrom = 0;
       box.appendChild(emptyStateEl());
       return;
     }
+    const msgs = chat.messages;
+    renderedFrom = Math.max(0, msgs.length - FIRST_RENDER);
     const frag = document.createDocumentFragment();
-    for (const m of chat.messages) frag.appendChild(buildMessageEl(m));
+    for (let i = renderedFrom; i < msgs.length; i++) frag.appendChild(buildMessageEl(msgs[i], { deferHeavy: true }));
     box.appendChild(frag);
+    fillViewport();
+    // 有未渲染的旧消息时先定位到最新，向上滚时才补历史（否则滚不到顶、也没滚动事件）
+    if (renderedFrom > 0) scrollToBottom(false);
+  }
+
+  function extendHistory() {
+    const chat = activeChat();
+    if (!chat || chat.id !== renderedChatId || renderedFrom <= 0) return;
+    const box = $('#messages');
+    const from = Math.max(0, renderedFrom - HISTORY_CHUNK);
+    const frag = document.createDocumentFragment();
+    for (let i = from; i < renderedFrom; i++) frag.appendChild(buildMessageEl(chat.messages[i], { deferHeavy: true }));
+    const prevHeight = box.scrollHeight;
+    box.insertBefore(frag, box.firstChild);
+    box.scrollTop += box.scrollHeight - prevHeight; // 上方插入时保持视觉位置不动
+    renderedFrom = from;
+  }
+
+  /** 内容不足一屏时继续补历史，避免“明明有历史却滚不动” */
+  function fillViewport() {
+    const box = $('#messages');
+    let guard = 0;
+    while (renderedFrom > 0 && box.scrollHeight <= box.clientHeight + 8 && guard++ < 8) extendHistory();
+  }
+
+  function onMessagesScroll() {
+    updateScrollBtn();
+    if ($('#messages').scrollTop < 200) extendHistory();
   }
 
   function refreshMessageEl(m) {
@@ -1457,7 +1538,15 @@
       else if (act === 'edit') editMessage(id);
     });
 
-    messages.addEventListener('scroll', updateScrollBtn, { passive: true });
+    messages.addEventListener('scroll', onMessagesScroll, { passive: true });
+    // 内容不足一屏时没有滚动条，用滚轮兜底触发历史补齐
+    messages.addEventListener(
+      'wheel',
+      (e) => {
+        if (e.deltaY < 0 && messages.scrollTop < 200) extendHistory();
+      },
+      { passive: true }
+    );
     $('#scrollBottom').addEventListener('click', () => scrollToBottom(true));
 
     // 设置
@@ -1558,12 +1647,13 @@
   async function init() {
     startPresence();
     loadUi();
-    await loadChats();
+    // 对话与配置互不依赖，并行拉取少一个往返
+    await Promise.all([loadChats(), refreshConfig()]);
     bindEvents();
-    await refreshConfig();
     renderAttachments();
     renderChatList();
     renderMessages();
+    scrollToBottom(false); // 打开应用时和点侧栏切换对话一样，定位到最新消息
     updateHeader();
     updateSendState();
     autosize();

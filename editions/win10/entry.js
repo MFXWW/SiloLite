@@ -71,6 +71,8 @@ function createWindow(url) {
       sandbox: true,
       spellcheck: false,
       backgroundThrottling: false,
+      // 首次加载即生成 V8 代码缓存，之后启动省掉 vendor 脚本的编译时间
+      v8CacheOptions: 'bypassHeatCheck',
     },
   });
 
